@@ -19,7 +19,8 @@ jobs:
         with:
           channel: stable
       - name: Create Android platform
-        run: flutter create --platforms=android .
+        run: flutter create --platforms=android --project-name=child_ai --org=org.childai /tmp/child_ai_platform
+    cp -R /tmp/child_ai_platform/android ./android
       - name: Get dependencies
         run: flutter pub get
       - name: Analyze
