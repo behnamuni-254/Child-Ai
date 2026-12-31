@@ -47,7 +47,7 @@ jobs:
       - name: Build Backend Docker Image
         run: |
           docker build \
-            -f backend/Dockerfile \
+            -f backend/backend/Dockerfile \
             -t child-ai-backend:test \
             ./backend
       - name: Start FastAPI
