@@ -43,7 +43,13 @@ jobs:
 
       - name: Check Python syntax
         run: python -m compileall -q backend
-
+        
+      - name: Build Backend Docker Image
+        run: |
+          docker build \
+            -f backend/Dockerfile \
+            -t child-ai-backend:test \
+            ./backend
       - name: Start FastAPI
         working-directory: backend
         run: |
