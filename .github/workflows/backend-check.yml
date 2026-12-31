@@ -12,6 +12,21 @@ jobs:
   check:
     runs-on: ubuntu-latest
 
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      REDIS_URL: redis://localhost:6379/0
+      GUEST_SESSION_TTL_SECONDS: 3600
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,3 +43,33 @@ jobs:
 
       - name: Check Python syntax
         run: python -m compileall -q backend
+
+      - name: Start FastAPI
+        working-directory: backend
+        run: |
+          nohup uvicorn main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &
+
+      - name: Test health endpoint
+        run: |
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/backend.log
+          exit 1
+
+      - name: Test guest session
+        run: |
+          RESPONSE=$(curl -fsS -X POST http://127.0.0.1:8000/guest/session)
+          echo "$RESPONSE"
+          TOKEN=$(python -c "import json,sys; print(json.load(sys.stdin)['session_token'])" <<< "$RESPONSE")
+          test -n "$TOKEN"
+
+          DELETE_RESPONSE=$(curl -fsS -X DELETE \
+            -H "Authorization: Bearer $TOKEN" \
+            http://127.0.0.1:8000/guest/session)
+
+          echo "$DELETE_RESPONSE"
+          echo "$DELETE_RESPONSE" | grep -q '"revoked":true'
